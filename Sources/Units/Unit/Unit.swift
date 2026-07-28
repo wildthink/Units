@@ -15,11 +15,22 @@ public struct Unit: Sendable {
         Unit(type: .none)
     }
 
+    /// The symbol `Unit.none` serialises as. It is not a registry entry — the
+    /// dimensionless unit is a special case on both sides of the conversion.
+    public static let noneSymbol = "none"
+
     /// Create a unit from the symbol. This symbol is compared to the registry, decomposed if necessary,
     /// and the relevant unit is initialized.
     /// - Parameter symbol: A string defining the unit to retrieve. This can be the symbol of a defined unit
     /// or a complex unit symbol that combines basic units with `*`, `/`, or `^`.
     public init(fromSymbol symbol: String, registry: Registry = .default) throws {
+        // `Unit.none.symbol` is "none" and the registry has no entry for it, so
+        // without this case symbol conversion is not total: a dimensionless
+        // measurement encodes its unit as "none" and then fails to decode.
+        if symbol == Self.noneSymbol {
+            self = .none
+            return
+        }
         let symbolContainsOperator = OperatorSymbols.allCases.contains { arithSymbol in
             symbol.contains(arithSymbol.rawValue)
         }
@@ -93,7 +104,7 @@ public struct Unit: Sendable {
     public var symbol: String {
         switch type {
         case .none:
-            return "none"
+            return Self.noneSymbol
         case let .defined(definition):
             return definition.symbol
         case let .composite(subUnits):
@@ -301,7 +312,7 @@ extension Unit: CustomStringConvertible {
     public var description: String {
         switch type {
         case .none:
-            return "none"
+            return Self.noneSymbol
         default:
             return symbol
         }
@@ -312,14 +323,10 @@ public extension Unit {
     /// Initialize a unit from the provided string. This checks the input against the symbols stored
     /// in the registry. If no match is found, nil is returned.
     init?(_ description: String, registry _: Registry = .default) {
-        if description == "none" {
-            self = .none
-        } else {
-            guard let unit = try? Unit(fromSymbol: description, registry: .default) else {
-                return nil
-            }
-            self = unit
+        guard let unit = try? Unit(fromSymbol: description, registry: .default) else {
+            return nil
         }
+        self = unit
     }
 }
 

@@ -230,6 +230,29 @@ final class UnitTests: XCTestCase {
         )
     }
 
+    /// `Unit.none.symbol` is "none" and the registry has no entry for it, so
+    /// the dimensionless unit needs an explicit case on the way back in.
+    /// Without it every dimensionless measurement encoded fine and then failed
+    /// to decode with `unitNotFound("Symbol 'none' not recognized")`.
+    func testNoneUnitRoundTrips() throws {
+        XCTAssertEqual(Unit.none.symbol, "none")
+        XCTAssertEqual(try Unit(fromSymbol: "none"), Unit.none)
+        XCTAssertEqual(Unit("none"), Unit.none)
+
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        XCTAssertEqual(
+            try decoder.decode(Unit.self, from: try encoder.encode(Unit.none)),
+            Unit.none
+        )
+
+        let measurement = Measurement(value: 5, unit: .none)
+        XCTAssertEqual(
+            try decoder.decode(Measurement.self, from: try encoder.encode(measurement)),
+            measurement
+        )
+    }
+
     func testFromSymbol() throws {
         XCTAssertEqual(
             try Unit(fromSymbol: "m"),

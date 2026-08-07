@@ -7,11 +7,21 @@
 import Foundation
 
 // MARK: SKU for Inventory
-public typealias SKU = URL
-public typealias Stock = Quantum
+public struct StockKeepingUnit: Identifiable, Codable, Sendable,
+                                Equatable
+{
+    public var id: String
+    public var thing: String
+    public var measure: Measurement
+}
 
-public extension QuantumType {
-    var sku: SKU { URL(sku: "\(self)") }
+public typealias SKU = StockKeepingUnit
+
+public typealias StockAmount = Float32
+
+public struct Stock: Codable, Sendable, Equatable {
+    public var sku: SKU
+    public var amount: StockAmount
 }
 
 // MARK: Inventory - a collection of Quamtum
@@ -22,50 +32,59 @@ public struct Inventory {
 
 public extension Inventory {
 
-    func adding(_ q: Quantum) -> Self {
-        var newSelf = self
-        newSelf.add(q)
-        return newSelf
+    func adding(_ amount: StockAmount, sku: SKU) -> Self {
+        var cp = self
+        cp.add(amount, sku: sku)
+        return self
     }
     
-    func subtracting(_ q: Quantum) -> Self {
+    func subtracting(_ amount: StockAmount, sku: SKU) -> Self {
         var newSelf = self
-        newSelf.subtract(q)
+        newSelf.subtract(amount, sku: sku)
         return newSelf
     }
 
-    mutating func subtract(_ q: Quantum) {
-        if let ndx = items.firstIndex(where: { $0.qtype == q.qtype }) {
-            items[ndx].magnitude -= q.magnitude
-            if items[ndx].magnitude == 0 {
-                items.remove(at: ndx)
-            }
+    mutating func add(_ amount: StockAmount, sku: SKU) {
+        if let ndx = items.firstIndex(where: {$0.sku == sku} ) {
+            items[ndx].amount += amount
         } else {
-            items.append(q)
+            items.append(Stock(sku: sku, amount: amount))
         }
     }
 
-    mutating func add(_ q: Quantum) {
-        if let ndx = items.firstIndex(where: { $0.qtype == q.qtype }) {
-            items[ndx].magnitude += q.magnitude
-            if items[ndx].magnitude == 0 {
-                items.remove(at: ndx)
-            }
-       } else {
-            items.append(q)
+    mutating func subtract(_ amount: StockAmount, sku: SKU) {
+        if let ndx = items.firstIndex(where: {$0.sku == sku} ) {
+            items[ndx].amount -= amount
+        } else {
+            items.append(Stock(sku: sku, amount: -amount))
+        }
+    }
+    
+    mutating func add(_ stock: Stock) {
+        if let ndx = items.firstIndex(where: {$0.sku == stock.sku} ) {
+            items[ndx].amount += stock.amount
+        } else {
+            items.append(stock)
+        }
+    }
+    
+    mutating func subtract(_ stock: Stock) {
+        if let ndx = items.firstIndex(where: {$0.sku == stock.sku} ) {
+            items[ndx].amount -= stock.amount
+        } else {
+            var cp = stock
+            cp.amount *= -1
+            items.append(cp)
         }
     }
 
-    func amount(of qt: QuantumType) -> Double {
-        items.reduce(0) { partial, elem in partial + (elem.qtype == qt ? elem.magnitude : 0) }
-    }
 }
 
 public extension Inventory {
-    static func += (lhs: inout Self, rhs: Quantum) {
+    static func += (lhs: inout Self, rhs: Stock) {
         lhs.add(rhs)
     }
-    static func -= (lhs: inout Self, rhs: Quantum) {
+    static func -= (lhs: inout Self, rhs: Stock) {
         lhs.subtract(rhs)
     }
 }
@@ -79,18 +98,6 @@ public extension Inventory {
         rhs.items.forEach { lhs.subtract($0) }
     }
 
-    static func *= (lhs: inout Self, rhs: Double) {
-        for i in lhs.items.indices {
-            lhs.items[i].magnitude *= rhs
-        }
-    }
-
-    static func /= (lhs: inout Self, rhs: Double) {
-        for i in lhs.items.indices {
-            lhs.items[i].magnitude /= rhs
-        }
-    }
-
     static func + (lhs: Self, rhs: Inventory) -> Inventory {
         var result = lhs
         for element in rhs.items {
@@ -98,6 +105,28 @@ public extension Inventory {
         }
         return result
     }
+    
+    // Scaling
+    static func *= (lhs: inout Self, rhs: StockAmount) {
+        for i in lhs.items.indices {
+            lhs.items[i].amount *= rhs
+        }
+    }
+    
+    static func /= (lhs: inout Self, rhs: StockAmount) {
+        for i in lhs.items.indices {
+            lhs.items[i].amount /= rhs
+        }
+    }
+
+    static func *= (lhs: inout Self, rhs: Double) {
+        lhs *= Float32(rhs)
+    }
+    
+    static func /= (lhs: inout Self, rhs: Double) {
+        lhs /= Float32(rhs)
+    }
+
 }
 
 // MARK: SKU Extenstion to URL
@@ -144,14 +173,14 @@ extension URL {
 }
 
 #if PLAY_TIME
-import Playgrounds
-#Playground {
-    if let sku = URL(string: "sku:joe@wildthink.com/role[3]:=12345")
-    {
-        print("SKU:", sku)
-        print("SKU.path:", sku.path)
-    } else {
-        print("BAD")
-    }
-}
+//import Playgrounds
+//#Playground {
+//    if let sku = URL(string: "sku:joe@wildthink.com/role[3]:=12345")
+//    {
+//        print("SKU:", sku)
+//        print("SKU.path:", sku.path)
+//    } else {
+//        print("BAD")
+//    }
+//}
 #endif

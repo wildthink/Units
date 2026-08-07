@@ -1,5 +1,5 @@
 //
-//  Quantum.swift
+//  Measurable.swift
 //  Units
 //
 //  Created by Jason Jobe on 1/17/26.

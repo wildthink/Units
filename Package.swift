@@ -1,4 +1,4 @@
-// swift-tools-version:5.4
+// swift-tools-version:6.1
 
 import PackageDescription
 
@@ -15,7 +15,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.2.1"),
+        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2"),
     ],
     targets: [
         .target(
@@ -38,5 +38,5 @@ let package = Package(
             dependencies: ["Units"]
         ),
     ],
-    swiftLanguageVersions: [.v5, .version("6")]
+    swiftLanguageModes: [.v5, .version("6")]
 )

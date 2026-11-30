@@ -152,49 +152,12 @@ try decoder.decode(Unit.self, from: #""cft/s""#.data(using: .utf8))
 
 ### Non-scientific Units
 
-For "non-scientific" units, it is typically appropriate to use the `Amount` quantity. Through this approach, you can easily build up an impromptu conversion system on the fly. For example:
+To measure quantities of a named thing — apples, cartons, people, flour — define a
+**substance** rather than adding units on the `.amountOfSubstance` dimension. Units sharing one
+dimension are interchangeable by definition, so apples and people defined that way would add
+together and cancel against one another without error. Each substance gets a dimension of its
+own instead. See [Substances and Inventory](#substances-and-inventory).
 
-```swift
-let registryBuilder = RegistryBuilder()
-try registryBuilder.addUnit(
-    name: "apple",
-    symbol: "apple",
-    dimension: [.amountOfSubstance: 1],
-    coefficient: 1
-)
-try registryBuilder.addUnit(
-    name: "carton",
-    symbol: "carton",
-    dimension: [.amountOfSubstance: 1],
-    coefficient: 48
-)
-let registry = registryBuilder.registry()
-
-let apple = try Unit(fromSymbol: "apple", registry: registry)
-let carton = try Unit(fromSymbol: "carton", registry: registry)
-
-let harvest = 288.measured(in: apple)
-print(harvest.convert(to: carton)) // Prints '6.0 carton'
-```
-
-We can extend this example to determine how many cartons a group of people can pick in a week:
-
-```swift
-try registryBuilder.addUnit(
-    name: "person",
-    symbol: "person",
-    dimension: [.amountOfSubstance: 1],
-    coefficient: 1
-)
-let person = try Unit(fromSymbol: "person", registry: registryBuilder.registry())
-
-let personPickRate = 600.measured(in: apple / .day / person)
-let workforce = 4.measured(in: person)
-let weeklyCartons = try (workforce * personPickRate).convert(to: carton / .week)
-print(weeklyCartons)  // Prints '350.0 carton/week'
-```
-
-<<<<<<< HEAD
 ### Percent
 
 While technically not a `Measurement`, the use of the percent symbol ('%') is still useful
@@ -283,6 +246,190 @@ producing wrong results with no error. There is no central registry to detect th
 To avoid this, namespace every custom `rawValue` with a prefix unique to your module or
 organization (e.g. `"Acme.Money"`, not `"Money"`), exactly as the example above does. Reserve
 bare names like `"Money"` for nothing, since you cannot know what another dependency has chosen.
+
+## Substances and Inventory
+
+A `Substance` is a named material, good, or kind of thing that quantities can be measured in —
+`apple`, `flour`, `pie`. Each one occupies a `Quantity` dimension of its own, so the dimensional
+analysis the package already performs is what keeps different substances apart:
+
+```swift
+let substances = try SubstanceRegistryBuilder()
+    .define("apple", countable: true, measures: ["carton": 48], bridges: ["150 g/apple"])
+    .define("person", countable: true)
+    .registry()
+
+let apple = try substances.require("apple")
+let person = try substances.require("person")
+
+let harvest = apple.measure(288)
+let workforce = person.measure(4)
+
+try harvest + workforce   // throws UnitError.incompatibleUnits — apples are not people
+```
+
+### Measures
+
+Declared `measures` are extra units *on the substance's own dimension*, so they convert freely
+within it. Their symbols are namespaced by the substance, since a carton of apples is not a
+carton of oranges:
+
+```swift
+let carton = apple.unit("carton")!   // symbol "apple.carton"
+print(try harvest.convert(to: carton))             // Prints '6.0 apple.carton'
+```
+
+Because they share a dimension, quantities in different measures of one substance add directly,
+and the result keeps the first operand's unit:
+
+```swift
+let loose = apple.measure(96)
+let packed = apple.measure(2, in: "carton")!
+print(try loose + packed)   // Prints '192.0 apple'
+```
+
+### Bridges
+
+A *bridge* crosses out of a substance's dimension: it answers "what does an apple weigh?" A
+bridge is a rate with the substance in its denominator, so applying it is ordinary
+multiplication and the substance cancels:
+
+```swift
+print(try harvest.convert(to: .kilogram, via: substances))   // Prints '43.2 kg'
+```
+
+The same mechanism serves pack weight (`kg/each`), density (`g/mL`), and molar mass — one unit
+of a chemical substance being one mole of it:
+
+```swift
+let chemicals = try SubstanceRegistryBuilder()
+    .define("water", bridges: ["18.015 g/water", "1 mol/water"])
+    .registry()
+let water = try chemicals.require("water")
+
+print(try water.measure(2).convert(to: .gram, via: chemicals))   // Prints '36.03 g'
+```
+
+`convert(to:via:)` follows chains of bridges in either direction, so a substance defined only in
+terms of another still reaches mass:
+
+```swift
+let bakery = try SubstanceRegistryBuilder()
+    .define("apple", bridges: ["150 g/apple"])
+    .define("pie", bridges: ["6 apple/pie"])
+    .registry()
+let pie = try bakery.require("pie")
+
+print(try pie.measure(2).convert(to: .gram, via: bakery))   // Prints '1800.0 g' (pie -> apple -> g)
+```
+
+When the two units already share a dimension, `convert(to:via:)` is exactly `convert(to:)`, so it
+is always safe to reach for when a substance may be involved.
+
+### Counting
+
+`Quantity.count` is a substance-free count, with the units `each` (`ea`), `pair`, `dozen` (`dz`),
+and `gross` (`gr`). It is deliberately separate from `.amountOfSubstance`, so counting items never
+cancels against a chemical quantity:
+
+```swift
+print(try 2.measured(in: .dozen).convert(to: .each))   // Prints '24.0 ea'
+try 1.measured(in: .dozen) + 1.measured(in: .mole)     // throws — a dozen is not a mole
+```
+
+A substance declared `countable: true` is given a bridge to `each` automatically, so its holdings
+can be totalled as a plain count. A count on its own cannot become a mass, though — `each` does
+not say each *of what*:
+
+```swift
+print(try apple.measure(2, in: "carton")!.convert(to: .each, via: substances))  // Prints '96.0 ea'
+try 96.measured(in: .each).convert(to: .gram, via: substances)   // throws SubstanceError.noBridge
+```
+
+### Defining substances from content files
+
+`SubstanceManifest` is `Decodable`, which is the primary way to define substances when they are
+data rather than code:
+
+```json
+{
+  "substances": [
+    { "id": "apple", "name": "Granny Smith", "countable": true,
+      "measures": { "carton": 48 }, "bridges": ["150 g/apple"] },
+    { "id": "flour", "measures": { "sack": 25000 }, "bridges": ["1 g/flour"] }
+  ]
+}
+```
+
+```swift
+let manifest = try JSONDecoder().decode(SubstanceManifest.self, from: data)
+let substances = try SubstanceRegistryBuilder().add(manifest).registry()
+```
+
+Bridges are parsed after every unit has been minted, so a bridge may refer to a substance defined
+later in the same manifest.
+
+### Inventory
+
+An `Inventory` holds at most one quantity per substance, so adding merges rather than appends —
+and because every measure of a substance shares its dimension, merging converts rather than
+failing:
+
+```swift
+var stock = Inventory()
+try stock.add(apple.measure(96))
+try stock.add(apple.measure(2, in: "carton")!)
+print(stock[apple]!)   // Prints '192.0 apple'
+print(stock.count)     // Prints '1' — the number of substances held
+```
+
+Removing more than is held throws, rather than silently going negative. Pass
+`allowingNegative: true` to model a debt or backorder. A holding that reaches exactly zero is
+dropped:
+
+```swift
+try stock.remove(apple.measure(500))                          // throws .insufficient
+try stock.remove(apple.measure(500), allowingNegative: true)  // -308.0 apple
+```
+
+Bridges let a whole inventory be totalled in a common unit, across substances that have nothing
+else in common:
+
+```swift
+let pantry = try Inventory([apple.measure(10), flour.measure(500)])
+print(try pantry.total(in: .gram, via: substances))   // Prints '2000.0 g'
+```
+
+`total` throws `SubstanceError.noBridge` if any single holding cannot reach the requested unit.
+Totalling in `.each` therefore requires every substance held to be countable — the pantry above
+cannot be counted, because flour is measured continuously rather than in items.
+
+An inventory encodes as an array of its holdings, each substance recovered from its unit. Since
+substance units are minted at runtime, decoding needs the registry:
+
+```swift
+let decoder = JSONDecoder()
+decoder.userInfo[Unit.registryUserInfoKey] = substances.units
+let restored = try decoder.decode(Inventory.self, from: data)
+```
+
+### Substances in composite units
+
+A substance behaves like any other dimension, so it composes into rates. Here a picking rate is
+multiplied by a workforce; `person` cancels and `apple` survives, which is precisely what
+sharing a single dimension could not express:
+
+```swift
+let pickRate = 600.measured(in: apple.base / .day / person.base)
+let weekly = try (person.measure(4) * pickRate)
+    .convert(to: apple.unit("carton")! / .week)
+print(weekly)   // Prints '350.0 apple.carton/week'
+```
+
+Substance dimensions are namespaced as `Substance.<id>`, so they cannot collide with the base
+quantities or with a dimension you define directly. The identifier is global across substances,
+though, exactly as described in [Custom Dimensions](#custom-dimensions) — two manifests that both
+define `"flour"` describe the same substance.
 
 ## CLI
 

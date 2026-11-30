@@ -121,3 +121,26 @@ public struct Substance: Identifiable, Hashable, Sendable {
 extension Substance: CustomStringConvertible {
     public var description: String { id }
 }
+
+// MARK: - Recognizing a substance from a measurement
+
+public extension Measurement {
+    /// The identifier of the single substance this measurement is expressed in, or `nil`.
+    ///
+    /// A measurement is "of" a substance when exactly one substance dimension appears in its
+    /// unit, at exponent 1 — `288 apple` and `2 apple.carton` both yield `"apple"`. A rate such
+    /// as `apple/person` mixes two substances, and `150 g/apple` has apples in the denominator;
+    /// neither is a quantity *of* a substance, so both yield `nil`, as does a plain `5 kg`.
+    ///
+    /// This reads the dimension alone, so it needs no registry.
+    var substanceID: String? {
+        var found: String?
+        for (quantity, exponent) in unit.dimension {
+            guard let id = quantity.substanceID else { continue }
+            if exponent != 1 { return nil }
+            if found != nil { return nil } // more than one substance
+            found = id
+        }
+        return found
+    }
+}

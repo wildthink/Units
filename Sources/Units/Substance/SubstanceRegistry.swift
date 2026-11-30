@@ -13,6 +13,8 @@ public enum SubstanceError: Error, Equatable {
     case malformedBridge(substance: String, expression: String, reason: String)
     /// No substance is registered under this identifier.
     case unknownSubstance(id: String)
+    /// No chain of bridges connects these two units.
+    case noBridge(from: String, to: String)
 }
 
 /// A set of ``Substance`` definitions together with the ``Registry`` of units they minted.
@@ -279,6 +281,14 @@ public final class SubstanceRegistryBuilder {
     ) throws -> Measurement {
         guard let measurement = Measurement(expression, registry: registry) else {
             throw SubstanceError.unparsableBridge(substance: id, expression: expression)
+        }
+
+        guard measurement.value.isFinite, measurement.value != 0 else {
+            throw SubstanceError.malformedBridge(
+                substance: id,
+                expression: expression,
+                reason: "has a zero or non-finite rate; a bridge must be invertible"
+            )
         }
 
         guard let exponent = measurement.unit.dimension[dimension] else {

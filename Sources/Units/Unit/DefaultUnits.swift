@@ -1,6 +1,9 @@
 import Foundation
 
 /// Static type containing this package's pre-defined units
+//# ai:section: "Unit definitions"
+//# ai:requires: every unit here needs a matching entry in Unit+DefaultUnits.swift, RegistryBuilder.defaultUnits, and DefinitionTests.swift.
+//# ai:warn: a definition test must assert the real-world relationship, not re-derive the coefficient under test on both sides of the comparison.
 enum DefaultUnits {
     // If adding units to this list, add corresponding entries to the following files:
     // - Unit+DefaultUnits.swift

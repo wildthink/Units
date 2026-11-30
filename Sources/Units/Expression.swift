@@ -1,4 +1,6 @@
 /// Represents a mathematical expression of measurements. It supports arithemetic operators, exponents, and sub-expressions.
+//# ai:section: "Expressions"
+//# ai:warn: a reference type with mutable state. `solve()` copies first, but `computeAndDestroy()` flattens the list in place. Not safe to share across tasks.
 public final class Expression {
     // Implemented as a linked list of ExpressionNodes. This allows us to indicate operators,
     // and iteratively solve by reducing the list according to the order of operations.

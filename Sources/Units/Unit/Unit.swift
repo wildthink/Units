@@ -11,6 +11,8 @@ public struct Unit: Sendable {
     private let type: UnitType
 
     /// Singleton representing the lack of a unit
+    //# ai:invariant: `Unit.none` serialises as `noneSymbol` ("none"), which is NOT a registry entry; the dimensionless unit is special-cased on both sides of coding.
+    //# ai:warn: never define a unit whose symbol is "none".
     public static var none: Unit {
         Unit(type: .none)
     }
@@ -222,6 +224,9 @@ public struct Unit: Sendable {
     ///
     /// - Parameter number: The amount of this unit to convert to the base units.
     /// - Returns: The equivalent amount in terms of the dimensional base units.
+    //# ai:spec: returns `number * coefficient + constant` for a defined unit.
+    //# ai:invariant: a composite unit containing any sub-unit with a non-zero constant throws `UnitError.invalidCompositeUnit` rather than converting wrongly.
+    //# ai:warn: anything merely PROPORTIONAL to a measurement (an error bar, a tolerance, a rate) scales by `coefficient` alone and must not be routed through this.
     func toBaseUnit(_ number: Double) throws -> Double {
         switch type {
         case .none:

@@ -1,6 +1,8 @@
 import Foundation
 
 /// A numeric scalar value with a unit of measure
+//# ai:section: "Measurements"
+//# ai:spec: `+` and `-` throw unless both sides share a dimension, and the result keeps the left operand's unit. `*` and `/` never throw and may produce a new dimension.
 public struct Measurement: Equatable, Codable {
     public private(set) var value: Double
     public private(set) var unit: Unit

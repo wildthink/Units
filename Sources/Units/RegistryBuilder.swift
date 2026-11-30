@@ -37,6 +37,8 @@ public class RegistryBuilder {
     /// - parameter dimension: The unit dimensionality as a dictionary of quantities and their respective exponents.
     /// - parameter coefficient: The value to multiply a base unit of this dimension when converting it to this unit. For base units, this is 1.
     /// - parameter constant: The value to add to a base unit when converting it to this unit. This is added after the coefficient is multiplied according to order-of-operations.
+    //# ai:invariant: symbols and names are each unique within a registry; both collide by throwing, never by overwriting or crashing.
+    //# ai:requires: adding a DEFAULT unit also touches DefaultUnits.swift, Unit+DefaultUnits.swift and DefinitionTests.swift. A unit absent from `defaultUnits` below is unreachable by symbol and will not parse.
     @discardableResult
     public func addUnit(
         name: String,

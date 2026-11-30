@@ -43,6 +43,8 @@ import Foundation
  
  If you see a percent sign in a calculation, just convert it to a decimal and proceed as usual. If you want to know how subtraction works with percentages, or how to handle more complex expressions, let me know!
  */
+//# ai:section: "Percent"
+//# ai:warn: NOT a Measurement. `+` and `-` mean "increase/decrease BY", not "add": `100 + 10%` is 110, not 100.1.
 public struct Percent: Numeric, Codable, Sendable {
     
     public private(set) var magnitude: Double

@@ -14,6 +14,9 @@
 /// two modules that independently pick the same raw value are treated as the *same* dimension
 /// and silently cancel against one another. Prefix custom raw values to avoid collisions —
 /// e.g. `"Acme.Money"` rather than `"Money"`.
+//# ai:section: "Dimensions"
+//# ai:warn: the rawValue namespace is global across every linked module; two modules choosing the same raw string get the SAME dimension and cancel silently.
+//# ai:requires: prefix custom raw values, e.g. "Acme.Money". "Substance." is reserved.
 public struct Quantity: RawRepresentable, Hashable, Sendable {
     public let rawValue: String
 

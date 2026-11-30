@@ -1,5 +1,7 @@
 import Foundation
 
+//# ai:section: "Parsing"
+//# ai:warn: expression operators require a space on BOTH sides (`5m + 3m`, not `5m+3m`). a unit symbol is any run of characters that is not whitespace or a parenthesis, so an unspaced operator is swallowed into the symbol and fails to resolve.
 class Parser {
     var registry: Registry
     var data: [UnicodeScalar]

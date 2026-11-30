@@ -197,6 +197,7 @@ public final class SubstanceRegistryBuilder {
     ///
     /// Two passes: every unit is registered first, so that bridge expressions can reference
     /// units belonging to substances defined later in the same builder.
+    //# ai:invariant: two passes. Every unit is minted before any bridge is parsed, so a bridge may reference a substance defined later in the same builder.
     public func registry() throws -> SubstanceRegistry {
         // Pass 1 — mint a dimension and units for every substance. Units cannot be resolved
         // yet, so only the measure names are carried forward.
@@ -273,6 +274,7 @@ public final class SubstanceRegistryBuilder {
     /// A bridge is applied by multiplication, so the substance must sit at exponent -1:
     /// `288 apple * 150 g/apple` cancels to grams. An expression written the other way up
     /// (`apple/g`) is inverted rather than rejected.
+    //# ai:invariant: a bridge names its own substance at exponent -1, so that applying it by multiplication cancels the substance. An expression written at +1 is inverted on the way in; any other exponent is rejected. The rate must be finite and non-zero, so that it can always be inverted.
     private static func parseBridge(
         _ expression: String,
         substance id: String,

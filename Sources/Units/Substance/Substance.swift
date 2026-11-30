@@ -39,6 +39,10 @@ import Foundation
 ///
 /// Substances are identified by ``id`` alone: two substances with the same identifier are
 /// considered the same substance regardless of the units attached to them.
+//# ai:section: "Substances"
+//# ai:why: each substance occupies a dimension of its own, so the dimensional analysis the package already performs is what keeps materials apart. Units on one shared dimension would be interchangeable, letting apples and people add and cancel.
+//# ai:invariant: identity is `id` alone; `==` and `hash` ignore every attached unit.
+//# ai:see: Inventory
 public struct Substance: Identifiable, Hashable, Sendable {
     /// The stable identifier, and the symbol of the substance's base unit — e.g. `"apple"`.
     public let id: String

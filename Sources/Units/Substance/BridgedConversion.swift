@@ -26,6 +26,8 @@ public extension Measurement {
     ///   - substances: The registry whose bridges may be used.
     /// - Throws: ``SubstanceError/noBridge(from:to:)`` if no chain of bridges connects the two,
     ///   or `UnitError` if a conversion along the way is invalid.
+    //# ai:section: "Substances"
+    //# ai:spec: delegates to `convert(to:)` when the units already share a dimension, so this overload is always safe to prefer when a substance may be involved.
     func convert(to newUnit: Unit, via substances: SubstanceRegistry) throws -> Measurement {
         // Same dimension: no bridge needed.
         if unit.isDimensionallyEquivalent(to: newUnit) {
@@ -78,6 +80,8 @@ extension SubstanceRegistry {
     ///
     /// Candidates are visited in sorted order so the result never depends on dictionary
     /// iteration order.
+    //# ai:invariant: candidates are generated in sorted order, so a result never depends on dictionary iteration order.
+    //# ai:warn: the two prunes in `steps(from:wanted:)` are what keep this tractable; both are required for correctness, not just speed. Dropping the negative-exponent case breaks every reverse chain.
     func bridge(_ measurement: Measurement, to target: Unit) -> Measurement? {
         let targetDimension = target.dimension
         let wanted = Set(targetDimension.compactMap { quantity, exponent in

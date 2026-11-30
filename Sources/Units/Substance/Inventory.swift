@@ -37,6 +37,11 @@ public enum InventoryError: Error, Equatable {
 /// decoder.userInfo[Unit.registryUserInfoKey] = substances.units
 /// let stock = try decoder.decode(Inventory.self, from: data)
 /// ```
+//# ai:section: "Inventory"
+//# ai:invariant: at most one holding per substance, each in a unit of that substance, and never a holding of exactly zero.
+//# ai:spec: `remove` throws rather than going negative, and leaves the inventory untouched when it fails. `add` is unguarded arithmetic; `remove` is the guarded path.
+//# ai:warn: zero-pruning tests exact equality, not an epsilon, so floating-point residue is reported honestly rather than hidden behind a tolerance.
+//# ai:see: Substance
 public struct Inventory: Equatable, Sendable {
     /// Holdings by substance identifier. Each value's unit belongs to that substance.
     private var storage: [String: Measurement]

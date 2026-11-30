@@ -39,6 +39,13 @@ public extension Unit {
 
     static let coulomb = Unit(definedBy: DefaultUnits.coulomb)
 
+    // MARK: Count
+
+    static let each = Unit(definedBy: DefaultUnits.each)
+    static let pair = Unit(definedBy: DefaultUnits.pair)
+    static let dozen = Unit(definedBy: DefaultUnits.dozen)
+    static let gross = Unit(definedBy: DefaultUnits.gross)
+
     // MARK: Current
 
     static let ampere = Unit(definedBy: DefaultUnits.ampere)

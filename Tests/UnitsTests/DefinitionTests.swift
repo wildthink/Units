@@ -17,7 +17,18 @@ class DefinitionTests: XCTestCase {
         // Base unit: mole
         XCTAssertEqual(Measurement("1mol"), 1.measured(in: .mole))
         try XCTAssertEqual(Measurement("1mmol"), 0.001.measured(in: .mole).convert(to: .millimole))
-        try XCTAssertEqual(Measurement("1particle"), 6.02214076e-23.measured(in: .mole).convert(to: .particle))
+        // One mole is an Avogadro number of particles. The previous assertion round-tripped
+        // the same (incorrect) coefficient on both sides, so it held for any value.
+        try XCTAssertEqual(
+            Measurement("1mol")?.convert(to: .particle).value ?? 0,
+            6.02214076e23,
+            accuracy: 1e9
+        )
+        try XCTAssertEqual(
+            Measurement("1particle")?.convert(to: .mole).value ?? 0,
+            1 / 6.02214076e23,
+            accuracy: 1e-30
+        )
     }
 
     func testAngle() throws {
@@ -42,6 +53,14 @@ class DefinitionTests: XCTestCase {
     func testCharge() throws {
         // Base unit: coloumb
         XCTAssertEqual(Measurement("1C"), 1.measured(in: .coulomb))
+    }
+
+    func testCount() throws {
+        // Base unit: each
+        XCTAssertEqual(Measurement("1ea"), 1.measured(in: .each))
+        try XCTAssertEqual(Measurement("1pair"), 2.measured(in: .each).convert(to: .pair))
+        try XCTAssertEqual(Measurement("1dz"), 12.measured(in: .each).convert(to: .dozen))
+        try XCTAssertEqual(Measurement("1gr"), 144.measured(in: .each).convert(to: .gross))
     }
 
     func testCurrent() throws {

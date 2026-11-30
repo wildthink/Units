@@ -25,19 +25,22 @@ enum DefaultUnits {
     static let mole = try! DefinedUnit(
         name: "mole",
         symbol: "mol",
-        dimension: [.amount: 1]
+        dimension: [.amountOfSubstance: 1]
     )
     static let millimole = try! DefinedUnit(
         name: "millimole",
         symbol: "mmol",
-        dimension: [.amount: 1],
+        dimension: [.amountOfSubstance: 1],
         coefficient: 0.001
     )
     static let particle = try! DefinedUnit(
         name: "particle",
         symbol: "particle",
-        dimension: [.amount: 1],
-        coefficient: 6.02214076e-23
+        dimension: [.amountOfSubstance: 1],
+        // One particle is the reciprocal of the Avogadro constant in moles, i.e.
+        // 1 / 6.02214076e23. (This was previously 6.02214076e-23 — the exponent's sign
+        // flipped rather than the value reciprocated — overstating a particle by ~36x.)
+        coefficient: 1 / 6.02214076e23
     )
 
     // MARK: Angle
@@ -103,6 +106,34 @@ enum DefaultUnits {
         name: "coulomb",
         symbol: "C",
         dimension: [.current: 1, .time: 1]
+    )
+
+    // MARK: Count
+
+    // Base unit: each
+
+    static let each = try! DefinedUnit(
+        name: "each",
+        symbol: "ea",
+        dimension: [.count: 1]
+    )
+    static let pair = try! DefinedUnit(
+        name: "pair",
+        symbol: "pair",
+        dimension: [.count: 1],
+        coefficient: 2
+    )
+    static let dozen = try! DefinedUnit(
+        name: "dozen",
+        symbol: "dz",
+        dimension: [.count: 1],
+        coefficient: 12
+    )
+    static let gross = try! DefinedUnit(
+        name: "gross",
+        symbol: "gr",
+        dimension: [.count: 1],
+        coefficient: 144
     )
 
     // MARK: Current

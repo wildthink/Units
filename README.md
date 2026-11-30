@@ -159,13 +159,13 @@ let registryBuilder = RegistryBuilder()
 try registryBuilder.addUnit(
     name: "apple",
     symbol: "apple",
-    dimension: [.amount: 1],
+    dimension: [.amountOfSubstance: 1],
     coefficient: 1
 )
 try registryBuilder.addUnit(
     name: "carton",
     symbol: "carton",
-    dimension: [.amount: 1],
+    dimension: [.amountOfSubstance: 1],
     coefficient: 48
 )
 let registry = registryBuilder.registry()
@@ -183,7 +183,7 @@ We can extend this example to determine how many cartons a group of people can p
 try registryBuilder.addUnit(
     name: "person",
     symbol: "person",
-    dimension: [.amount: 1],
+    dimension: [.amountOfSubstance: 1],
     coefficient: 1
 )
 let person = try Unit(fromSymbol: "person", registry: registryBuilder.registry())
@@ -273,7 +273,7 @@ let volume = Measurement(value: 24, unit: .meter.pow(3))         // 24 m^3
 print(rate * volume) // Prints '4320.0 $'
 ```
 
-A dedicated dimension is safer than repurposing an unrelated base quantity such as `.amount`,
+A dedicated dimension is safer than repurposing an unrelated base quantity such as `.amountOfSubstance`,
 which would silently cancel against unrelated units that share it. But the `rawValue` namespace
 is **global**: a `Quantity` is identified solely by its raw string, across every module linked
 into the program. If two modules each define a dimension with the same raw value — say both use

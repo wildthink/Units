@@ -22,7 +22,12 @@ public struct Quantity: RawRepresentable, Hashable, Sendable {
     }
 
     // Base ISQ quantities: https://en.wikipedia.org/wiki/International_System_of_Quantities#Base_quantities
-    public static let amount = Quantity(rawValue: "Amount")
+
+    /// The SI "amount of substance" dimension, measured in moles.
+    ///
+    /// This is the *chemical* amount. For counting discrete items, use ``count``, and for
+    /// quantities of a named material use a `Substance`, which carries a dimension of its own.
+    public static let amountOfSubstance = Quantity(rawValue: "AmountOfSubstance")
     public static let current = Quantity(rawValue: "Current")
     public static let length = Quantity(rawValue: "Length")
     public static let mass = Quantity(rawValue: "Mass")
@@ -33,32 +38,36 @@ public struct Quantity: RawRepresentable, Hashable, Sendable {
     // Extended SI Units: https://en.wikipedia.org/wiki/Non-SI_units_mentioned_in_the_SI
     public static let angle = Quantity(rawValue: "Angle")
     public static let data = Quantity(rawValue: "Data")
-}
 
-// MARK: - Deprecated PascalCase aliases
+    /// A count of discrete, interchangeable items: `each`, `pair`, `dozen`, `gross`.
+    ///
+    /// Deliberately separate from ``amountOfSubstance`` so that counting a thing never cancels
+    /// against a chemical quantity, and so that ordinary inventory arithmetic never carries
+    /// Avogadro-scale coefficients.
+    ///
+    /// A count on this dimension is *substance-free* — it says how many, not of what. A count of
+    /// a specific material is a measurement in that `Substance`'s own base unit, which converts
+    /// to `each` through the substance's bridge rates.
+    public static let count = Quantity(rawValue: "Count")
 
-// The previous `enum Quantity` spelled its cases in PascalCase. These aliases keep existing
-// call sites compiling against the renamed lowerCamelCase properties (Swift API Design
-// Guidelines) and can be removed in a future major release.
-public extension Quantity {
-    @available(*, deprecated, renamed: "amount")
-    static let Amount = Quantity.amount
-    @available(*, deprecated, renamed: "current")
-    static let Current = Quantity.current
-    @available(*, deprecated, renamed: "length")
-    static let Length = Quantity.length
-    @available(*, deprecated, renamed: "mass")
-    static let Mass = Quantity.mass
-    @available(*, deprecated, renamed: "temperature")
-    static let Temperature = Quantity.temperature
-    @available(*, deprecated, renamed: "time")
-    static let Time = Quantity.time
-    @available(*, deprecated, renamed: "luminousIntensity")
-    static let LuminousIntensity = Quantity.luminousIntensity
-    @available(*, deprecated, renamed: "angle")
-    static let Angle = Quantity.angle
-    @available(*, deprecated, renamed: "data")
-    static let Data = Quantity.data
+    /// The dimension reserved for a `Substance` with the given identifier.
+    ///
+    /// Each substance occupies a dimension of its own, so apples and persons cannot cancel,
+    /// mix, or be added together. The `Substance.` prefix namespaces these away from the
+    /// base quantities and from any dimension a caller defines directly.
+    public static func substance(_ id: String) -> Quantity {
+        Quantity(rawValue: "Substance.\(id)")
+    }
+
+    /// The substance identifier this dimension stands for, or `nil` if it is not a substance
+    /// dimension.
+    public var substanceID: String? {
+        rawValue.hasPrefix(Self.substancePrefix)
+            ? String(rawValue.dropFirst(Self.substancePrefix.count))
+            : nil
+    }
+
+    static let substancePrefix = "Substance."
 }
 
 // MARK: - CustomStringConvertible

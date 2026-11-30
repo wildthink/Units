@@ -406,7 +406,7 @@ final class MeasurementTests: XCTestCase {
             try registryBuilder.addUnit(
                 name: "no name",
                 symbol: "",
-                dimension: [.amount: 1],
+                dimension: [.amountOfSubstance: 1],
                 coefficient: 1
             )
         )
@@ -414,7 +414,7 @@ final class MeasurementTests: XCTestCase {
             try registryBuilder.addUnit(
                 name: "unit with space",
                 symbol: "unit with space",
-                dimension: [.amount: 1],
+                dimension: [.amountOfSubstance: 1],
                 coefficient: 1
             )
         )
@@ -422,7 +422,7 @@ final class MeasurementTests: XCTestCase {
             try registryBuilder.addUnit(
                 name: "slash",
                 symbol: "/",
-                dimension: [.amount: 1],
+                dimension: [.amountOfSubstance: 1],
                 coefficient: 1
             )
         )
@@ -430,7 +430,7 @@ final class MeasurementTests: XCTestCase {
             try registryBuilder.addUnit(
                 name: "star",
                 symbol: "*",
-                dimension: [.amount: 1],
+                dimension: [.amountOfSubstance: 1],
                 coefficient: 1
             )
         )
@@ -438,7 +438,7 @@ final class MeasurementTests: XCTestCase {
             try registryBuilder.addUnit(
                 name: "carrot",
                 symbol: "^",
-                dimension: [.amount: 1],
+                dimension: [.amountOfSubstance: 1],
                 coefficient: 1
             )
         )
@@ -561,13 +561,13 @@ final class MeasurementTests: XCTestCase {
         try registryBuilder.addUnit(
             name: "apple",
             symbol: "apple",
-            dimension: [.amount: 1],
+            dimension: [.amountOfSubstance: 1],
             coefficient: 1
         )
         try registryBuilder.addUnit(
             name: "carton",
             symbol: "carton",
-            dimension: [.amount: 1],
+            dimension: [.amountOfSubstance: 1],
             coefficient: 48
         )
         var registry = registryBuilder.registry()
@@ -585,7 +585,7 @@ final class MeasurementTests: XCTestCase {
         try registryBuilder.addUnit(
             name: "person",
             symbol: "person",
-            dimension: [.amount: 1],
+            dimension: [.amountOfSubstance: 1],
             coefficient: 1
         )
         registry = registryBuilder.registry()

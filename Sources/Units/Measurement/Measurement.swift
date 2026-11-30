@@ -166,8 +166,10 @@ extension Measurement: CustomStringConvertible {
 }
 
 public extension Measurement {
-    init?(_ description: String, registry _: Registry = .default) {
-        guard let parsed = try? Parser(description, registry: .default).parseMeasurement() else {
+    init?(_ description: String, registry: Registry = .default) {
+        // The `registry` argument was previously discarded and `.default` hardcoded, which
+        // made custom units unreachable from a string literal.
+        guard let parsed = try? Parser(description, registry: registry).parseMeasurement() else {
             return nil
         }
         value = parsed.value

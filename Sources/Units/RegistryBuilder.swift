@@ -60,7 +60,7 @@ public class RegistryBuilder {
 
         // Protect against double-defining names
         if nameMap[name] != nil {
-            fatalError("Duplicate name: \(name)")
+            throw UnitError.invalidSymbol(message: "Duplicate name: \(name)")
         }
         nameMap[name] = newUnit
 
@@ -97,6 +97,13 @@ public class RegistryBuilder {
         // MARK: Charge
 
         DefaultUnits.coulomb,
+
+        // MARK: Count
+
+        DefaultUnits.each,
+        DefaultUnits.pair,
+        DefaultUnits.dozen,
+        DefaultUnits.gross,
 
         // MARK: Current
 

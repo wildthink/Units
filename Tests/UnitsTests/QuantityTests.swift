@@ -25,7 +25,7 @@ class QuantityTests: XCTestCase {
     func testCustomQuantityIdentity() {
         XCTAssertEqual(Quantity.money, Quantity(rawValue: "Money"))
         XCTAssertNotEqual(Quantity.money, .length)
-        XCTAssertNotEqual(Quantity.money, .amount)
+        XCTAssertNotEqual(Quantity.money, .amountOfSubstance)
 
         // Usable as a dictionary key alongside built-ins.
         let dimension: [Quantity: Int] = [.money: 1, .length: -3]

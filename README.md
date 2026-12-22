@@ -140,6 +140,26 @@ print(5.measured(in: .foot).convert(to: centifoot))
 
 This returns a Unit object that can be used in arithmetic, conversions, and serialization.
 
+### Looking up units as people type them
+
+`Unit(fromSymbol:)` accepts only exact symbols. To accept what a person types, use
+`Unit(matching:)`, which also takes names, aliases, and names or aliases in any case. Symbols
+keep their case, because many differ only by case (`mm` is a millimeter, `Mm` a megameter).
+Add plurals and other spellings as aliases:
+
+```swift
+let registry = try RegistryBuilder()
+    .addAlias("kilometres", "kilometers", forSymbol: "km")
+    .addAlias("hours", forSymbol: "hr")
+    .registry()
+let speed = try Unit(matching: "Kilometres/hours", registry: registry) // km/hr
+print(speed.displaySymbol) // km/hr
+print(try Unit(matching: "m^2").displaySymbol) // m²
+```
+
+`displaySymbol` writes exponents as superscripts and multiplication as `·`. It is for display
+only; serialize with `symbol`.
+
 ### Encoding and Decoding
 
 When using custom units, you must provide the custom registry to the encoder or decoder using `userInfo`:

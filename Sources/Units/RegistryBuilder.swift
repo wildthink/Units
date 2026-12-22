@@ -3,6 +3,8 @@ public class RegistryBuilder {
     private var symbolMap: [String: DefinedUnit]
     // Quick access based on name
     private var nameMap: [String: DefinedUnit]
+    // Extra spellings for registered units
+    private var aliasMap: [String: DefinedUnit] = [:]
 
     /// Create a new registry builder. The default units defined by this package are always included.
     public init() {
@@ -27,8 +29,36 @@ public class RegistryBuilder {
     public func registry() -> Registry {
         return Registry(
             symbolMap: symbolMap,
-            nameMap: nameMap
+            nameMap: nameMap,
+            aliasMap: aliasMap
         )
+    }
+
+    /// Add extra spellings for a registered unit, such as plurals or regional names
+    /// (`"metres"` for `m`). Aliases are only used by `Unit(matching:registry:)`; symbols,
+    /// coding and `Unit(fromSymbol:)` are unaffected.
+    /// - parameter aliases: The spellings to add. Each may not be empty, contain `*`, `/` or `^`,
+    ///   or already be a symbol, name or alias of a different unit.
+    /// - parameter symbol: The symbol of the unit the aliases refer to.
+    //# ai:invariant: an alias never shadows a symbol or name, and never names two units.
+    @discardableResult
+    public func addAlias(_ aliases: String..., forSymbol symbol: String) throws -> RegistryBuilder {
+        guard let unit = symbolMap[symbol] else {
+            throw UnitError.unitNotFound(message: "Symbol '\(symbol)' not recognized")
+        }
+        for alias in aliases {
+            let trimmed = alias.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty, !OperatorSymbols.allCases.contains(where: { alias.contains($0.rawValue) }) else {
+                throw UnitError.invalidSymbol(message: "Invalid alias: '\(alias)'")
+            }
+            for existing in [symbolMap[alias], nameMap[alias], aliasMap[alias]] {
+                if let existing, existing != unit {
+                    throw UnitError.invalidSymbol(message: "Alias '\(alias)' already refers to '\(existing.symbol)'")
+                }
+            }
+            aliasMap[alias] = unit
+        }
+        return self
     }
 
     /// Define a new unit to add to the registry
@@ -54,9 +84,12 @@ public class RegistryBuilder {
             coefficient: coefficient,
             constant: constant
         )
-        // Protect against double-defining symbols
-        if symbolMap[symbol] != nil {
+        // Protect against double-defining symbols, and against shadowing an alias
+        if symbolMap[symbol] != nil || aliasMap[symbol] != nil {
             throw UnitError.invalidSymbol(message: "Duplicate symbol: \(symbol)")
+        }
+        if aliasMap[name] != nil {
+            throw UnitError.invalidSymbol(message: "Duplicate name: \(name)")
         }
         symbolMap[symbol] = newUnit
 

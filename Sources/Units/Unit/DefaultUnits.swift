@@ -59,7 +59,7 @@ enum DefaultUnits {
         name: "degree",
         symbol: "°",
         dimension: [.angle: 1],
-        coefficient: 180 / Double.pi
+        coefficient: Double.pi / 180
     )
     static let revolution = try! DefinedUnit(
         name: "revolution",

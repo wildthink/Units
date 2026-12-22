@@ -58,6 +58,24 @@ public struct Unit: Sendable {
         self.init(definedBy: definedUnit)
     }
 
+    /// Create a unit from the way a person might type it: a symbol (`km`), a name (`kilometer`),
+    /// an alias added with `RegistryBuilder.addAlias` (`kilometres`), or any of these ignoring
+    /// case, except symbols. Composite units work the same way per part (`miles/hour`).
+    public init(matching text: String, registry: Registry = .default) throws {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        if text == Self.noneSymbol {
+            self = .none
+            return
+        }
+        let containsOperator = OperatorSymbols.allCases.contains { text.contains($0.rawValue) }
+        if containsOperator {
+            let compositeUnits = try registry.compositeUnits(matching: text)
+            self = compositeUnits.isEmpty ? .none : Unit(composedOf: compositeUnits)
+        } else {
+            self.init(definedBy: try registry.getUnit(matching: text))
+        }
+    }
+
     /// Create a unit from the defined unit object.
     /// - Parameter definedBy: A defined unit to wrap
     init(definedBy: DefinedUnit) {
@@ -131,6 +149,41 @@ public struct Unit: Sendable {
                 spaceAroundOperators: true
             )
         }
+    }
+
+    /// The symbol written for people: exponents as superscripts and `·` for multiplication
+    /// (`kg·m/s²`). Display only: it does not parse back; use `symbol` to serialize.
+    public var displaySymbol: String {
+        Self.displayForm(of: symbol)
+    }
+
+    static func displayForm(of symbol: String) -> String {
+        let superscripts: [Character: Character] = [
+            "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+            "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻",
+        ]
+        var result = ""
+        var inExponent = false
+        for character in symbol {
+            switch character {
+            case OperatorSymbols.exp.rawValue:
+                inExponent = true
+            case OperatorSymbols.mult.rawValue:
+                inExponent = false
+                result.append("·")
+            case OperatorSymbols.div.rawValue:
+                inExponent = false
+                result.append(character)
+            default:
+                if inExponent, let superscript = superscripts[character] {
+                    result.append(superscript)
+                } else {
+                    inExponent = false
+                    result.append(character)
+                }
+            }
+        }
+        return result
     }
 
     public func dimensionDescription() -> String {
@@ -327,8 +380,8 @@ extension Unit: CustomStringConvertible {
 public extension Unit {
     /// Initialize a unit from the provided string. This checks the input against the symbols stored
     /// in the registry. If no match is found, nil is returned.
-    init?(_ description: String, registry _: Registry = .default) {
-        guard let unit = try? Unit(fromSymbol: description, registry: .default) else {
+    init?(_ description: String, registry: Registry = .default) {
+        guard let unit = try? Unit(fromSymbol: description, registry: registry) else {
             return nil
         }
         self = unit

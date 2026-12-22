@@ -7,27 +7,60 @@ public final class Registry: Sendable {
     private let symbolMap: [String: DefinedUnit]
     // Quick access based on name
     private let nameMap: [String: DefinedUnit]
+    // Extra spellings (plurals, alternate names) added with `RegistryBuilder.addAlias`
+    private let aliasMap: [String: DefinedUnit]
+    // Lowercased names and aliases. A key that two different units fold to is left out,
+    // so case-insensitive matching never picks one of them silently.
+    private let foldedMap: [String: DefinedUnit]
 
     /// Internal - use the RegistryBuilder to create a new registry.
-    init(symbolMap: [String: DefinedUnit], nameMap: [String: DefinedUnit]) {
+    init(symbolMap: [String: DefinedUnit], nameMap: [String: DefinedUnit], aliasMap: [String: DefinedUnit] = [:]) {
         self.symbolMap = symbolMap
         self.nameMap = nameMap
+        self.aliasMap = aliasMap
+
+        var folded = [String: DefinedUnit]()
+        var ambiguous = Set<String>()
+        for (key, unit) in nameMap.merging(aliasMap, uniquingKeysWith: { name, _ in name }) {
+            let lower = key.lowercased()
+            if let existing = folded[lower], existing != unit {
+                ambiguous.insert(lower)
+            } else {
+                folded[lower] = unit
+            }
+        }
+        for key in ambiguous {
+            folded[key] = nil
+        }
+        foldedMap = folded
     }
 
     /// Returns a list of defined units and their exponents, given a composite unit symbol. It is expected that the caller has
     /// verified that this is a composite unit.
     func compositeUnitsFromSymbol(symbol: String) throws -> [DefinedUnit: Int] {
-        let symbolsAndExponents = try deserializeSymbolicEquation(symbol)
+        try compositeUnits(from: symbol, resolve: getUnit(bySymbol:))
+    }
+
+    /// Like `compositeUnitsFromSymbol`, but each sub-unit may be any spelling `getUnit(matching:)` accepts.
+    func compositeUnits(matching text: String) throws -> [DefinedUnit: Int] {
+        try compositeUnits(from: text, resolve: getUnit(matching:))
+    }
+
+    private func compositeUnits(
+        from equation: String,
+        resolve: (String) throws -> DefinedUnit
+    ) throws -> [DefinedUnit: Int] {
+        let symbolsAndExponents = try deserializeSymbolicEquation(equation)
 
         var compositeUnits = [DefinedUnit: Int]()
-        for (definedUnitSymbol, exponent) in symbolsAndExponents {
+        for (subUnitText, exponent) in symbolsAndExponents {
             guard exponent != 0 else {
                 continue
             }
-            let definedUnit = try getUnit(bySymbol: definedUnitSymbol)
-            compositeUnits[definedUnit] = exponent
+            let definedUnit = try resolve(subUnitText)
+            compositeUnits[definedUnit, default: 0] += exponent
         }
-        return compositeUnits
+        return compositeUnits.filter { $0.value != 0 }
     }
 
     /// Returns a defined unit given a defined unit symbol. It is expected that the caller has
@@ -46,6 +79,16 @@ public final class Registry: Sendable {
             throw UnitError.unitNotFound(message: "Name '\(name)' not recognized")
         }
         return definedUnit
+    }
+
+    /// Returns a defined unit for any of its spellings, tried in this order: exact symbol, exact name,
+    /// exact alias, then name or alias ignoring case. Symbols are never matched ignoring case,
+    /// because many differ only by case (`mm` millimeter, `Mm` megameter).
+    func getUnit(matching text: String) throws -> DefinedUnit {
+        if let unit = symbolMap[text] ?? nameMap[text] ?? aliasMap[text] ?? foldedMap[text.lowercased()] {
+            return unit
+        }
+        throw UnitError.unitNotFound(message: "'\(text)' not recognized")
     }
 
     /// Returns all units currently defined by the registry

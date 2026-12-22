@@ -34,8 +34,10 @@ class DefinitionTests: XCTestCase {
     func testAngle() throws {
         // Base unit: radian
         XCTAssertEqual(Measurement("1rad"), 1.measured(in: .radian))
-        try XCTAssertEqual(Measurement("1°"), (180 / Double.pi).measured(in: .radian).convert(to: .degree))
-        try XCTAssertEqual(Measurement("1rev"), (2 * Double.pi).measured(in: .radian).convert(to: .revolution))
+        // Half a turn is pi radians and 180 degrees; a full turn is one revolution.
+        try XCTAssertEqual(Double.pi.measured(in: .radian).convert(to: .degree), 180.measured(in: .degree), accuracy: 1e-9)
+        try XCTAssertEqual(90.measured(in: .degree).convert(to: .radian), (Double.pi / 2).measured(in: .radian), accuracy: 1e-12)
+        try XCTAssertEqual(1.measured(in: .revolution).convert(to: .degree), 360.measured(in: .degree), accuracy: 1e-9)
     }
 
     func testArea() throws {
